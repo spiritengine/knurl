@@ -11,6 +11,7 @@
 
 from .canon import (
     serialize,
+    validate_string,
     CanonError,
     MAX_DEPTH,
     MAX_INT_DIGITS,

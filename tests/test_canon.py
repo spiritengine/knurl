@@ -1335,3 +1335,79 @@ class TestUnassignedCodePointRejection:
         # Lone surrogates are category 'Cs', caught by the UTF-8 encode check.
         with pytest.raises(CanonError):
             serialize({"k": "\ud800"})
+
+
+class TestValidateString:
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "",
+            "notes/index.txt",
+            "\x00\b\t\n\f\r\x1f\x7f",
+            'a "quote", a slash /, and a backslash \\',
+            "caf\u00e9",
+            "cafe\u0301",
+            "\U0001f642",
+            "\ue000\U000f0000",
+        ],
+    )
+    def test_accepted_strings(self, value, serialize):
+        from knurl import validate_string
+        from knurl.canon import validate_string as canon_validate_string
+
+        assert validate_string is canon_validate_string
+        assert json.loads(serialize(value)) == unicodedata.normalize("NFC", value)
+        assert validate_string(value) is None
+
+    @pytest.mark.parametrize(
+        ("value", "reason"),
+        [
+            ("\u0378", "unassigned"),
+            ("\U0010ffff", "unassigned"),
+            ("\ud800", "UTF-8 encoded"),
+            ("\udfff", "UTF-8 encoded"),
+            ("\ud83d\ude42", "UTF-8 encoded"),
+            ("cafe\u0301\ud800\u0378", "unassigned"),
+            ("cafe\u0301\u0378\ud800", "unassigned"),
+        ],
+    )
+    def test_rejected_strings(self, value, reason, serialize, CanonError):
+        from knurl.canon import validate_string
+
+        with pytest.raises(CanonError, match=reason) as serialized:
+            serialize(value)
+        with pytest.raises(CanonError) as validated:
+            validate_string(value)
+        assert validated.value.args == serialized.value.args
+
+    @pytest.mark.parametrize("value", [None, 1, b"text", ["text"]])
+    def test_rejects_non_strings(self, value):
+        from knurl.canon import validate_string
+
+        with pytest.raises(TypeError, match="requires a str"):
+            validate_string(value)
+
+    @pytest.mark.parametrize("limit", [1000, 4300, 0], ids=["lowered", "default", "unlimited"])
+    def test_interpreter_digit_limit(self, limit, serialize, CanonError):
+        from knurl.canon import validate_string
+
+        set_limit = getattr(sys, "set_int_max_str_digits", None)
+        get_limit = getattr(sys, "get_int_max_str_digits", None)
+        if set_limit is None or get_limit is None:
+            pytest.skip("interpreter has no int<->str digit cap")
+
+        original = get_limit()
+        try:
+            set_limit(limit)
+            if limit == 1000:
+                for value in ("text", "\ud800\u0378"):
+                    with pytest.raises(CanonError, match="digit limit") as serialized:
+                        serialize(value)
+                    with pytest.raises(CanonError) as validated:
+                        validate_string(value)
+                    assert validated.value.args == serialized.value.args
+            else:
+                assert serialize("text") == b'"text"'
+                assert validate_string("text") is None
+        finally:
+            set_limit(original)

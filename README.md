@@ -34,6 +34,9 @@ from knurl import canon, hash, chain, diverge
 # Canonical serialization
 canonical_bytes = canon.serialize({"b": 1, "a": 2})  # b'{"a":2,"b":1}'
 
+# Validate a string without producing JSON
+canon.validate_string("cafe\u0301")                 # None (decomposed text is accepted)
+
 # Content-addressable hashing
 content_hash = hash.compute("hello world")        # 'sha256:...' (strings)
 blob_hash = hash.compute_bytes(b"\x00\x01\x02")   # 'sha256:...' (raw bytes)
@@ -52,6 +55,11 @@ fingerprints = chain.fingerprint([config1, config2, config3])
 # Divergence detection
 result = diverge.find(old_fingerprints, new_fingerprints)
 ```
+
+`canon.validate_string(value)` (also available as `knurl.validate_string`)
+returns `None` when `canon.serialize` accepts the string. It applies the same
+Unicode and interpreter digit-limit checks, raising `CanonError` on failure
+and `TypeError` for non-string input.
 
 ## Requirements
 

@@ -311,6 +311,22 @@ def _normalize(obj: Any) -> Any:
     return obj
 
 
+def validate_string(value: str) -> None:
+    """Check that a string can be canonically serialized without producing JSON.
+
+    Strings that require NFC normalization are accepted.
+
+    Raises:
+        TypeError: If value is not a string.
+        CanonError: If the string fails the Unicode checks or the interpreter's
+            integer digit limit is below the canonical limit.
+    """
+    if not isinstance(value, str):
+        raise TypeError("validate_string requires a str")
+    _require_int_str_limit()
+    _nfc(value)
+
+
 def serialize(obj: Any, *, accept_floats: bool = False) -> bytes:
     """Serialize an object to canonical JSON bytes.
 
