@@ -1411,3 +1411,41 @@ class TestValidateString:
                 assert validate_string("text") is None
         finally:
             set_limit(original)
+
+
+def test_validate_string_preserves_canon_error_near_recursion_limit():
+    """An invalid string stays a domain error when normalization runs out of stack."""
+    import subprocess
+    import textwrap
+
+    script = textwrap.dedent(r"""
+        import sys
+        from knurl import canon
+
+        sys.setrecursionlimit(200)
+
+        def descend(depth, function):
+            if depth:
+                return descend(depth - 1, function)
+            return function("\ud800")
+
+        def outcome(depth, function):
+            try:
+                descend(depth, function)
+                return "ok", False
+            except canon.CanonError as exc:
+                return "CanonError", isinstance(exc.__cause__, RecursionError)
+            except RecursionError:
+                return "RecursionError", False
+
+        saw_exhaustion = False
+        for depth in range(175, 201):
+            before, exhausted = outcome(depth, canon.serialize)
+            after, _ = outcome(depth, canon.validate_string)
+            saw_exhaustion |= exhausted
+            if before == "CanonError":
+                assert after == "CanonError", (depth, before, after)
+            assert after != "ok", depth
+        assert saw_exhaustion
+    """)
+    subprocess.run([sys.executable, "-c", script], check=True)

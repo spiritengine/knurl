@@ -238,9 +238,11 @@ assert result == new_config
 ```
 
 `canon.validate_string(value)` (also available as `knurl.validate_string`)
-returns `None` when `canon.serialize` accepts the string. It applies the same
-Unicode and interpreter digit-limit checks, raising `CanonError` on failure
-and `TypeError` for non-string input.
+checks the same canonical string rules as `canon.serialize` and returns
+`None` on success. It applies the same Unicode and interpreter digit-limit
+checks, raising `CanonError` on failure and `TypeError` for non-string input.
+It avoids JSON construction, so its memory and call-stack requirements differ
+from serialization.
 
 ## Requirements
 

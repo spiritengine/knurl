@@ -324,7 +324,13 @@ def validate_string(value: str) -> None:
     if not isinstance(value, str):
         raise TypeError("validate_string requires a str")
     _require_int_str_limit()
-    _nfc(value)
+    try:
+        _nfc(value)
+    except RecursionError as exc:
+        raise CanonError(
+            "Structure too deeply nested to serialize: reached the interpreter "
+            f"recursion limit (canonical nesting limit is MAX_DEPTH={MAX_DEPTH})"
+        ) from exc
 
 
 def serialize(obj: Any, *, accept_floats: bool = False) -> bytes:
