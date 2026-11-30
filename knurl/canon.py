@@ -319,7 +319,8 @@ def validate_string(value: str) -> None:
     Raises:
         TypeError: If value is not a string.
         CanonError: If the string fails the Unicode checks or the interpreter's
-            integer digit limit is below the canonical limit.
+            integer digit limit is below the canonical limit, or validation
+            exhausts the interpreter's call stack.
     """
     if not isinstance(value, str):
         raise TypeError("validate_string requires a str")

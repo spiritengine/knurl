@@ -133,6 +133,13 @@ import hashlib
 config_hash = hashlib.sha256(canonical).hexdigest()
 ```
 
+`canon.validate_string(value)` (also available as `knurl.validate_string`)
+checks the same canonical string rules as `canon.serialize` and returns
+`None` on success. It applies the same Unicode and interpreter digit-limit
+checks, raising `CanonError` on failure and `TypeError` for non-string input.
+It avoids JSON construction, so its memory and call-stack requirements differ
+from serialization.
+
 ### Content-Addressable Hashing
 
 Hash strings with optional namespace prefixes:
@@ -237,12 +244,6 @@ result = diff.apply(old_config, patch)
 assert result == new_config
 ```
 
-`canon.validate_string(value)` (also available as `knurl.validate_string`)
-checks the same canonical string rules as `canon.serialize` and returns
-`None` on success. It applies the same Unicode and interpreter digit-limit
-checks, raising `CanonError` on failure and `TypeError` for non-string input.
-It avoids JSON construction, so its memory and call-stack requirements differ
-from serialization.
 
 ## Requirements
 

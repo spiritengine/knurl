@@ -1417,9 +1417,12 @@ def test_validate_string_preserves_canon_error_near_recursion_limit():
     """An invalid string stays a domain error when normalization runs out of stack."""
     import subprocess
     import textwrap
+    from pathlib import Path
+    from knurl import canon
 
     script = textwrap.dedent(r"""
         import sys
+        sys.path.insert(0, sys.argv[1])
         from knurl import canon
 
         sys.setrecursionlimit(200)
@@ -1448,4 +1451,7 @@ def test_validate_string_preserves_canon_error_near_recursion_limit():
             assert after != "ok", depth
         assert saw_exhaustion
     """)
-    subprocess.run([sys.executable, "-c", script], check=True)
+    subprocess.run(
+        [sys.executable, "-I", "-c", script, str(Path(canon.__file__).resolve().parents[1])],
+        check=True,
+    )
